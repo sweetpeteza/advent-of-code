@@ -9,4 +9,8 @@ fn main() -> miette::Result<()> {
     let result = process(file).context("process part 1")?;
     println!("{}", result);
     Ok(())
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 860e903fa81d85e7f28676923774b50677e311ab

@@ -11,6 +11,7 @@ use nom::{
 
 #[tracing::instrument]
 pub fn process(input: &str) -> miette::Result<String> {
+<<<<<<< HEAD
     use Instruction::*;
     use ProcessState::*;
     let (_in, instructions) = parse(input).map_err(|e| miette!("parse failed due to {}", e))?;
@@ -26,17 +27,42 @@ pub fn process(input: &str) -> miette::Result<String> {
             Dont => (Inactive, total),
         })
         .1;
+=======
+    let (_input, instructions) = parse(input)
+        .map_err(|e| miette!("parse failed {}", e))?;
+
+    let (_, result) = instructions.iter().fold(
+        (ShouldProcess::Do, 0),
+        |(process, acc), ins| match ins {
+            Instruction::Mul(a, b) => {
+                if process == ShouldProcess::Do {
+                    (process, acc + a * b)
+                } else {
+                    (process, acc)
+                }
+            }
+            Instruction::Do => (ShouldProcess::Do, acc),
+            Instruction::Dont => (ShouldProcess::Dont, acc),
+        },
+    );
+>>>>>>> 860e903fa81d85e7f28676923774b50677e311ab
 
     Ok(result.to_string())
 }
 
+<<<<<<< HEAD
 #[derive(Debug, Clone)]
 enum Instruction {
     Mul(MultiplicationParams),
+=======
+#[derive(PartialEq, Eq)]
+enum ShouldProcess {
+>>>>>>> 860e903fa81d85e7f28676923774b50677e311ab
     Do,
     Dont,
 }
 
+<<<<<<< HEAD
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum ProcessState {
     Active,
@@ -68,6 +94,42 @@ fn multiply(input: &str) -> IResult<&str, Instruction> {
 
 fn parse(input: &str) -> IResult<&str, Vec<Instruction>> {
     many1(many_till(anychar, instruction).map(|(_, instr)| instr))(input)
+=======
+#[derive(Debug, Clone)]
+enum Instruction {
+    Mul(u32, u32),
+    Do,
+    Dont,
+}
+
+fn mul(input: &str) -> IResult<&str, Instruction> {
+    let (input, _) = tag("mul")(input)?;
+    let (input, pair) = delimited(
+        tag("("),
+        separated_pair(
+            complete::u32,
+            tag(","),
+            complete::u32,
+        ),
+        tag(")"),
+    )(input)?;
+    Ok((input, Instruction::Mul(pair.0, pair.1)))
+}
+
+fn instruction(input: &str) -> IResult<&str, Instruction> {
+    alt((
+        value(Instruction::Dont, tag("don't()")),
+        value(Instruction::Do, tag("do()")),
+        mul,
+    ))(input)
+}
+
+fn parse(input: &str) -> IResult<&str, Vec<Instruction>> {
+    many1(
+        many_till(anychar, instruction)
+            .map(|(_discard, ins)| ins),
+    )(input)
+>>>>>>> 860e903fa81d85e7f28676923774b50677e311ab
 }
 
 #[cfg(test)]

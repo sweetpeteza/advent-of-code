@@ -97,7 +97,14 @@ fn check_safety(report: &Report) -> Result<(), String> {
 type Report = Vec<i32>;
 
 fn parse(input: &str) -> IResult<&str, Vec<Report>> {
+<<<<<<< HEAD
     separated_list1(line_ending, separated_list1(space1, complete::i32))(input)
+=======
+    separated_list1(
+        line_ending,
+        separated_list1(space1, complete::i32),
+    )(input)
+>>>>>>> 860e903fa81d85e7f28676923774b50677e311ab
 }
 
 #[cfg(test)]
