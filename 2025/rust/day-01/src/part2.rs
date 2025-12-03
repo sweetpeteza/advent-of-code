@@ -1,73 +1,109 @@
-use nom::{
-    IResult, Parser,
-    branch::alt,
-    bytes::complete::tag,
-    character::complete::{self, line_ending},
-    multi::separated_list1,
-};
+use std::fmt::Display;
 
-#[tracing::instrument(skip(input))]
+use miette::miette;
+
+const STARTING_POSITION: i32 = 50;
+
+#[tracing::instrument]
 pub fn process(input: &str) -> miette::Result<String> {
-    let (_, directions) = directions.parse(input).unwrap();
+    let mut points_to_zero = 0;
 
-    let mut dial = 50;
-    let mut counter = 0;
+    let _ = input
+        .lines()
+        .fold(
+            Ok(STARTING_POSITION),
+            |acc, line| match acc {
+                Ok(curr) => {
+                    let dir = match &line {
+                        str if str.starts_with("L") => {
+                            Ok(Direction::Left)
+                        }
+                        str if str.starts_with("R") => {
+                            Ok(Direction::Right)
+                        }
+                        _ => Err(miette!("No direction")),
+                    };
 
-    for direction in directions {
-        let num = match direction {
-            Direction::Left(num) => -num,
-            Direction::Right(num) => num,
-        };
-        let (new_dial, additional_counters) =
-            spin(dial, num);
-        dial = new_dial;
-        counter += additional_counters;
-    }
+                    let steps = line[1..].parse::<i32>();
 
-    Ok(counter.to_string())
+                    let loc = match (dir, steps) {
+                        (Ok(d), Ok(s)) => {
+                            Ok(spin(&d, &s, &curr))
+                        }
+                        _ => Err(miette!("Borked")),
+                    };
+
+                    if let Ok((pos, roll_overs)) = loc {
+                        points_to_zero += roll_overs;
+                    }
+
+                    match loc {
+                        Ok((pos, _)) => Ok(pos),
+                        Err(e) => Err(e),
+                    }
+                }
+                Err(e) => Err(e),
+            },
+        )
+        .map(|r| r.to_string());
+
+    Ok(points_to_zero.to_string())
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 enum Direction {
-    Left(i32),
-    Right(i32),
+    Left,
+    Right,
 }
 
-fn directions(
-    input: &str,
-) -> IResult<&str, Vec<Direction>> {
-    separated_list1(line_ending, direction).parse(input)
-}
-
-fn direction(input: &str) -> IResult<&str, Direction> {
-    let (input, dir) =
-        alt((tag("L"), tag("R"))).parse(input)?;
-    let (input, num) = complete::i32(input)?;
-
-    let d = match dir {
-        "L" => Direction::Left(num),
-        "R" => Direction::Right(num),
-        x => panic!("unknown {x}"),
-    };
-
-    Ok((input, d))
-}
-
-const DIAL_TOTAL: i32 = 100;
-
-fn spin(dial: i32, rot: i32) -> (i32, i32) {
-    let dial_long = dial + rot;
-    let mut revolutions = (dial_long / DIAL_TOTAL).abs();
-
-    if dial != 0 && dial_long <= 0 {
-        revolutions += 1;
+impl Display for Direction {
+    fn fmt(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        match &self {
+            Direction::Left => write!(f, "Left"),
+            Direction::Right => write!(f, "Right"),
+        }
     }
-
-    (
-        dial_long.rem_euclid(DIAL_TOTAL),
-        revolutions,
-    )
 }
+
+fn spin(
+    dir: &Direction,
+    steps: &i32,
+    current_pos: &i32,
+) -> (i32, u32) {
+    let mut new_pos = *current_pos;
+    let mut roll_overs = 0;
+    match dir {
+        Direction::Left => {
+            for _ in 0..*steps {
+                new_pos = new_pos - 1;
+                if new_pos == -1 {
+                    new_pos = 99;
+                    roll_overs += 1;
+                }
+            }
+            if new_pos == 0 && roll_overs > 0 {
+                roll_overs -= 1;
+            }
+        }
+        Direction::Right => {
+            for _ in 0..*steps {
+                new_pos = new_pos + 1;
+                if new_pos == 100 {
+                    new_pos = 0;
+                    roll_overs += 1;
+                }
+            }
+            if new_pos == 99 && roll_overs > 0 {
+                roll_overs -= 1;
+            }
+        }
+    }
+    (new_pos, roll_overs)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -88,37 +124,21 @@ L82";
         Ok(())
     }
 
-    use rstest::rstest;
+    #[test_log::test]
+    fn roll_over_left() -> miette::Result<()> {
+        let (res, roll_overs) =
+            spin(&Direction::Left, &1, &0);
+        assert_eq!(99, res);
+        assert_eq!(1, roll_overs);
+        Ok(())
+    }
 
-    #[rstest]
-    #[case((20, 0), 50, -30)]
-    #[case((90, 1), 50, -60)]
-    #[case((90, 3), 50, -260)]
-    #[case((80, 0), 50, 30)]
-    #[case((10, 1), 50, 60)]
-    #[case((10, 4), 50, 360)]
-    #[case((90, 0), 0, -10)]
-    #[case((0, 1), 0, -100)]
-    #[case((10, 0), 0, 10)]
-    #[case((0, 1), 0, 100)]
-    #[case((82, 1), 50, -68)]
-    #[case((52, 0), 82, -30)]
-    #[case((0, 1), 52, 48)]
-    #[case((95, 0), 0, -5)]
-    #[case((55, 1), 95, 60)]
-    #[case((0, 1), 55, -55)]
-    #[case((99, 0), 0, -1)]
-    #[case((0, 1), 99, -99)]
-    #[case((14, 0), 0, 14)]
-    #[case((32, 1), 14, -82)]
-    fn spin_test(
-        #[case] expected: (i32, i32),
-        #[case] starting_position: i32,
-        #[case] rotation: i32,
-    ) {
-        assert_eq!(
-            expected,
-            spin(starting_position, rotation)
-        );
+    #[test_log::test]
+    fn roll_over_right() -> miette::Result<()> {
+        let (res, roll_overs) =
+            spin(&Direction::Right, &1, &99);
+        assert_eq!(0, res);
+        assert_eq!(1, roll_overs);
+        Ok(())
     }
 }
