@@ -1,6 +1,7 @@
 use std::fmt::Display;
 
 use miette::miette;
+use tracing::trace;
 
 const STARTING_POSITION: i32 = 50;
 
@@ -101,6 +102,16 @@ fn spin(
             }
         }
     }
+
+    println!(
+        "Spun from {} to {} going {:?} {} steps with {} roll overs",
+        current_pos,
+        new_pos,
+        dir,
+        steps,
+        roll_overs
+    );
+
     (new_pos, roll_overs)
 }
 
@@ -139,6 +150,16 @@ L82";
             spin(&Direction::Right, &1, &99);
         assert_eq!(0, res);
         assert_eq!(1, roll_overs);
+        Ok(())
+    }
+
+    //Be careful: if the dial were pointing at 50, a single rotation like R1000 would cause the dial to point at 0 ten times before returning back to 50!
+    #[test_log::test]
+    fn multiple_roll_overs() -> miette::Result<()> {
+        let (res, roll_overs) =
+            spin(&Direction::Right, &1000, &50);
+        assert_eq!(50, res);
+        assert_eq!(10, roll_overs);
         Ok(())
     }
 }
