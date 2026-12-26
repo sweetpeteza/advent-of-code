@@ -1,23 +1,24 @@
 use miette::miette;
 use std::iter::{once, repeat_n};
 
-const UP: u8 = 1;
-const RIGHT: u8 = 2;
-const DOWN: u8 = 4;
-const LEFT: u8 = 8;
+pub(crate) const UP: u8 = 1;
+pub(crate) const RIGHT: u8 = 2;
+pub(crate) const DOWN: u8 = 4;
+pub(crate) const LEFT: u8 = 8;
 const ALL: u8 = UP | RIGHT | DOWN | LEFT;
 
 #[derive(Clone, Copy, PartialEq)]
-struct Tile {
-    must: u8,
-    may: u8,
+pub(crate) struct Tile {
+    pub(crate) must: u8,
+    pub(crate) may: u8,
 }
 
 const OBSTRUCTION: Tile = Tile { must: 0, may: 0 };
 
-struct Board {
-    tiles: Vec<Tile>,
-    stride: usize,
+#[derive(Clone)]
+pub(crate) struct Board {
+    pub(crate) tiles: Vec<Tile>,
+    pub(crate) stride: usize,
 }
 
 #[tracing::instrument(skip(input))]
@@ -27,7 +28,7 @@ pub fn process(input: &str) -> miette::Result<String> {
     Ok(time.to_string())
 }
 
-fn parse(input: &str) -> miette::Result<Board> {
+pub(crate) fn parse(input: &str) -> miette::Result<Board> {
     let width = input.lines().next().map_or(0, str::len);
     let stride = width + 2;
 
@@ -72,7 +73,9 @@ fn parse_tile(symbol: u8) -> miette::Result<Tile> {
     })
 }
 
-fn repair(Board { mut tiles, stride }: Board) -> Board {
+pub(crate) fn repair(
+    Board { mut tiles, stride }: Board,
+) -> Board {
     let mut pending: Vec<usize> = (0..tiles.len())
         .filter(|&at| tiles[at].may != 0)
         .collect();
@@ -100,7 +103,7 @@ fn repair(Board { mut tiles, stride }: Board) -> Board {
     Board { tiles, stride }
 }
 
-fn neighbours(
+pub(crate) fn neighbours(
     at: usize,
     stride: usize,
 ) -> [(u8, u8, usize); 4] {
@@ -133,7 +136,9 @@ fn deduce(tile: Tile, around: [(u8, u8, Tile); 4]) -> Tile {
     }
 }
 
-fn print_time(board: &Board) -> miette::Result<usize> {
+pub(crate) fn print_time(
+    board: &Board,
+) -> miette::Result<usize> {
     board
         .tiles
         .iter()
