@@ -1,6 +1,6 @@
 use miette::{IntoDiagnostic, miette};
 
-const ITEM: i64 = 2026;
+pub(crate) const ITEM: i64 = 2026;
 
 #[tracing::instrument(skip(input))]
 pub fn process(input: &str) -> miette::Result<String> {
@@ -10,25 +10,27 @@ pub fn process(input: &str) -> miette::Result<String> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Operation {
+pub(crate) enum Operation {
     Add(i64),
     SubtractFrom(i64),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Condition {
+pub(crate) enum Condition {
     Always,
     LessThan(i64),
     GreaterThan(i64),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Instruction {
-    operation: Operation,
-    condition: Condition,
+pub(crate) struct Instruction {
+    pub(crate) operation: Operation,
+    pub(crate) condition: Condition,
 }
 
-fn parse(input: &str) -> miette::Result<Vec<Instruction>> {
+pub(crate) fn parse(
+    input: &str,
+) -> miette::Result<Vec<Instruction>> {
     input.lines().map(parse_instruction).collect()
 }
 
@@ -83,7 +85,10 @@ fn parse_number(text: &str) -> miette::Result<i64> {
     text.parse().into_diagnostic()
 }
 
-fn locate(program: &[Instruction], item: i64) -> i64 {
+pub(crate) fn locate(
+    program: &[Instruction],
+    item: i64,
+) -> i64 {
     program.iter().fold(item, |acc, instruction| {
         if holds(instruction.condition, acc) {
             apply(instruction.operation, acc)
@@ -101,7 +106,7 @@ fn holds(condition: Condition, acc: i64) -> bool {
     }
 }
 
-fn apply(operation: Operation, acc: i64) -> i64 {
+pub(crate) fn apply(operation: Operation, acc: i64) -> i64 {
     match operation {
         Operation::Add(x) => acc + x,
         Operation::SubtractFrom(x) => x - acc,
