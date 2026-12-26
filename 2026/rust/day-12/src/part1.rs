@@ -5,7 +5,7 @@ use std::{
     collections::{BTreeMap, BinaryHeap},
 };
 
-pub(crate) const EXPANSIONS: usize = 8;
+const EXPANSIONS: usize = 8;
 
 const TOP: usize = 0;
 const RIGHT: usize = 1;
@@ -13,11 +13,11 @@ const BOTTOM: usize = 2;
 const LEFT: usize = 3;
 const SIDES: [usize; 4] = [TOP, RIGHT, BOTTOM, LEFT];
 
-pub(crate) type Grid<'a> = Vec<&'a [u8]>;
-pub(crate) type Crossings = [[Option<usize>; 4]; 4];
-pub(crate) type CrossingsByName = BTreeMap<u8, Crossings>;
+type Grid<'a> = Vec<&'a [u8]>;
+type Crossings = [[Option<usize>; 4]; 4];
+type CrossingsByName = BTreeMap<u8, Crossings>;
 
-pub(crate) struct Room<'a> {
+struct Room<'a> {
     name: u8,
     recursive: Grid<'a>,
     mundane: Grid<'a>,
@@ -34,7 +34,7 @@ pub fn process(input: &str) -> miette::Result<String> {
         })
 }
 
-pub(crate) fn fewest_steps(
+fn fewest_steps(
     rooms: &[Room],
     expansions: usize,
 ) -> Option<usize> {
@@ -137,9 +137,7 @@ fn neighbour(
     .filter(|&(row, column)| row < size && column < size)
 }
 
-pub(crate) fn parse(
-    input: &str,
-) -> miette::Result<Vec<Room<'_>>> {
+fn parse(input: &str) -> miette::Result<Vec<Room<'_>>> {
     let rooms: Vec<Room> = input
         .split("Room \"")
         .skip(1)
