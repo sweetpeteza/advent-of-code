@@ -8,7 +8,7 @@ pub fn process(input: &str) -> miette::Result<String> {
     Ok(instructions.to_string())
 }
 
-fn fewest_instructions(barcode: &str) -> usize {
+pub(crate) fn fewest_instructions(barcode: &str) -> usize {
     (1..barcode.len())
         .find(|&length| repeats_every(barcode, length))
         .unwrap_or(barcode.len())

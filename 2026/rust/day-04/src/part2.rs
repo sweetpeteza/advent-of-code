@@ -1,6 +1,10 @@
-#[tracing::instrument]
-pub fn process(_input: &str) -> miette::Result<String> {
-    todo!("day 01 - part 2");
+use crate::part1::fewest_instructions;
+
+#[tracing::instrument(skip(input))]
+pub fn process(input: &str) -> miette::Result<String> {
+    let barcode: String = input.lines().collect();
+
+    Ok(fewest_instructions(&barcode).to_string())
 }
 
 #[cfg(test)]
@@ -9,9 +13,8 @@ mod tests {
 
     #[test]
     fn test_process() -> miette::Result<()> {
-        todo!("haven't built test yet");
-        let input = "";
-        assert_eq!("", process(input)?);
+        let input = "rro??\n?g\n?g???\n??r?????\n??g?\n??\nyy?v?o\n???v\nb?g??\n?y??v?or\n????r?o\n??\n?????\n?r??v?r";
+        assert_eq!("16", process(input)?);
         Ok(())
     }
 }
