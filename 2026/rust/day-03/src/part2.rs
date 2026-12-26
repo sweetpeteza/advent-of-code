@@ -1,17 +1,78 @@
-#[tracing::instrument]
-pub fn process(_input: &str) -> miette::Result<String> {
-    todo!("day 01 - part 2");
+use itertools::Itertools;
+use std::collections::HashSet;
+
+type Tree = (i32, i32);
+
+#[tracing::instrument(skip(input))]
+pub fn process(input: &str) -> miette::Result<String> {
+    let trees = parse(input);
+
+    let squares = trees
+        .iter()
+        .cartesian_product(&trees)
+        .filter(|&(&from, &to)| is_square(&trees, from, to))
+        .count();
+
+    Ok(squares.to_string())
+}
+
+fn parse(input: &str) -> HashSet<Tree> {
+    (0..)
+        .zip(input.lines())
+        .flat_map(|(y, line)| {
+            (0..).zip(line.bytes()).filter_map(
+                move |(x, cell)| {
+                    (cell == b'#').then_some((x, y))
+                },
+            )
+        })
+        .collect()
+}
+
+fn is_square(
+    trees: &HashSet<Tree>,
+    (x1, y1): Tree,
+    (x2, y2): Tree,
+) -> bool {
+    let (dx, dy) = (x2 - x1, y2 - y1);
+
+    dx > 0
+        && dy >= 0
+        && trees.contains(&(x1 - dy, y1 + dx))
+        && trees.contains(&(x2 - dy, y2 + dx))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rstest::rstest;
 
-    #[test]
-    fn test_process() -> miette::Result<()> {
-        todo!("haven't built test yet");
-        let input = "";
-        assert_eq!("", process(input)?);
+    #[rstest]
+    #[case("#...#\n.....\n.....\n.....\n#...#", "1")]
+    #[case(".#...\n....#\n.....\n#....\n...#.", "1")]
+    #[case("..#..\n.....\n#...#\n.....\n..#..", "1")]
+    #[case(
+        "....#..\n.......\n#......\n.......\n......#\n.......\n..#....",
+        "1"
+    )]
+    #[case(
+        "#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#",
+        "6"
+    )]
+    #[case(
+        "..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#..",
+        "6"
+    )]
+    #[case("#.###\n.##.#\n##.##\n.#.#.\n.##.#", "5")]
+    #[case(
+        "#######\n#######\n#######\n#######\n#######\n#######\n#######",
+        "196"
+    )]
+    fn test_process(
+        #[case] input: &str,
+        #[case] expected: &str,
+    ) -> miette::Result<()> {
+        assert_eq!(expected, process(input)?);
         Ok(())
     }
 }
