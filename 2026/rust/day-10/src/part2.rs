@@ -1,4 +1,6 @@
-use crate::part1::{distances_from, is_open, positions};
+use crate::part1::{
+    distances_from, is_open, parse, positions,
+};
 use itertools::Itertools;
 use miette::miette;
 use std::{
@@ -8,8 +10,8 @@ use std::{
 
 #[tracing::instrument(skip(input))]
 pub fn process(input: &str) -> miette::Result<String> {
-    let product: usize = input
-        .split("\n\n")
+    let product: usize = parse(input)?
+        .into_iter()
         .map(|region| {
             fewest_broadcasts(region).ok_or_else(|| {
                 miette!(

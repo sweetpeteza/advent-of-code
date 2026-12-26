@@ -1,8 +1,8 @@
-use crate::part1::fewest_instructions;
+use crate::part1::{fewest_instructions, parse};
 
 #[tracing::instrument(skip(input))]
 pub fn process(input: &str) -> miette::Result<String> {
-    let barcode: String = input.lines().collect();
+    let barcode = parse(input)?.concat();
 
     Ok(fewest_instructions(&barcode).to_string())
 }

@@ -1,4 +1,14 @@
 use miette::miette;
+use nom::{
+    Finish, Parser,
+    character::complete::{
+        anychar, line_ending, multispace0,
+    },
+    combinator::{all_consuming, map_opt},
+    error::Error,
+    multi::{many1, separated_list1},
+    sequence::terminated,
+};
 use std::iter::{once, repeat_n};
 
 pub(crate) const UP: u8 = 1;
@@ -29,45 +39,56 @@ pub fn process(input: &str) -> miette::Result<String> {
 }
 
 pub(crate) fn parse(input: &str) -> miette::Result<Board> {
-    let width = input.lines().next().map_or(0, str::len);
+    let rows = all_consuming(terminated(
+        separated_list1(
+            line_ending,
+            many1(map_opt(anychar, tile)),
+        ),
+        multispace0,
+    ))
+    .parse(input)
+    .finish()
+    .map(|(_, parsed)| parsed)
+    .map_err(|error: Error<&str>| {
+        miette!(
+            "can't parse {:?}",
+            error.input.lines().next().unwrap_or_default()
+        )
+    })?;
+    let width = rows[0].len();
     let stride = width + 2;
 
-    if input.lines().any(|line| line.len() != width) {
+    if rows.iter().any(|row| row.len() != width) {
         return Err(miette!("rows have different widths"));
     }
 
-    let border = || repeat_n(b'#', stride);
-    let rows = input.lines().flat_map(|line| {
-        once(b'#').chain(line.bytes()).chain(once(b'#'))
-    });
+    let border = || repeat_n(OBSTRUCTION, stride);
     let tiles = border()
-        .chain(rows)
+        .chain(rows.into_iter().flat_map(|row| {
+            once(OBSTRUCTION)
+                .chain(row)
+                .chain(once(OBSTRUCTION))
+        }))
         .chain(border())
-        .map(parse_tile)
-        .collect::<miette::Result<_>>()?;
+        .collect();
 
     Ok(Board { tiles, stride })
 }
 
-fn parse_tile(symbol: u8) -> miette::Result<Tile> {
+fn tile(symbol: char) -> Option<Tile> {
     let connections = match symbol {
-        b'#' => return Ok(OBSTRUCTION),
-        b'.' => return Ok(Tile { must: 0, may: ALL }),
-        b'|' => UP | DOWN,
-        b'-' => LEFT | RIGHT,
-        b'F' => DOWN | RIGHT,
-        b'7' => DOWN | LEFT,
-        b'L' => UP | RIGHT,
-        b'J' => UP | LEFT,
-        _ => {
-            return Err(miette!(
-                "unknown tile {:?}",
-                char::from(symbol)
-            ));
-        }
+        '#' => return Some(OBSTRUCTION),
+        '.' => return Some(Tile { must: 0, may: ALL }),
+        '|' => UP | DOWN,
+        '-' => LEFT | RIGHT,
+        'F' => DOWN | RIGHT,
+        '7' => DOWN | LEFT,
+        'L' => UP | RIGHT,
+        'J' => UP | LEFT,
+        _ => return None,
     };
 
-    Ok(Tile {
+    Some(Tile {
         must: connections,
         may: connections,
     })

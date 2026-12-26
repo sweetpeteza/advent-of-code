@@ -1,5 +1,15 @@
 use itertools::Itertools;
-use miette::{IntoDiagnostic, miette};
+use miette::miette;
+use nom::{
+    Finish, IResult, Parser,
+    character::complete::{
+        self, char, line_ending, multispace0,
+    },
+    combinator::all_consuming,
+    error::Error,
+    multi::separated_list1,
+    sequence::{separated_pair, terminated},
+};
 use std::collections::{
     HashMap, HashSet, VecDeque, hash_map::Entry,
 };
@@ -15,33 +25,40 @@ pub fn process(input: &str) -> miette::Result<String> {
 }
 
 pub(crate) fn parse(input: &str) -> miette::Result<Wires> {
-    let connections: Vec<(Light, Light)> = input
-        .lines()
-        .map(parse_line)
-        .flatten_ok()
-        .try_collect()?;
+    let connections = all_consuming(terminated(
+        separated_list1(line_ending, connections),
+        multispace0,
+    ))
+    .parse(input)
+    .finish()
+    .map(|(_, parsed)| parsed)
+    .map_err(|error: Error<&str>| {
+        miette!(
+            "can't parse {:?}",
+            error.input.lines().next().unwrap_or_default()
+        )
+    })?;
 
     Ok(connections
         .into_iter()
-        .flat_map(|(a, b)| [(a, b), (b, a)])
+        .flat_map(|(light, others)| {
+            others.into_iter().flat_map(move |other| {
+                [(light, other), (other, light)]
+            })
+        })
         .into_grouping_map()
         .collect())
 }
 
-fn parse_line(
-    line: &str,
-) -> miette::Result<Vec<(Light, Light)>> {
-    let (light, others) = line
-        .split_once('-')
-        .ok_or_else(|| miette!("no dash in {line:?}"))?;
-    let light = light.parse().into_diagnostic()?;
-
-    others
-        .split(',')
-        .map(|other| {
-            Ok((light, other.parse().into_diagnostic()?))
-        })
-        .collect()
+fn connections(
+    input: &str,
+) -> IResult<&str, (Light, Vec<Light>)> {
+    separated_pair(
+        complete::u32,
+        char('-'),
+        separated_list1(char(','), complete::u32),
+    )
+    .parse(input)
 }
 
 fn middle_light(wires: &Wires) -> miette::Result<Light> {

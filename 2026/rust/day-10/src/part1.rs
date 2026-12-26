@@ -1,11 +1,20 @@
 use itertools::Itertools;
 use miette::miette;
+use nom::{
+    Finish, IResult, Parser,
+    bytes::complete::is_a,
+    character::complete::{line_ending, multispace0},
+    combinator::{all_consuming, recognize},
+    error::Error,
+    multi::separated_list1,
+    sequence::terminated,
+};
 use std::collections::{HashMap, VecDeque};
 
 #[tracing::instrument(skip(input))]
 pub fn process(input: &str) -> miette::Result<String> {
-    let product: usize = input
-        .split("\n\n")
+    let product: usize = parse(input)?
+        .into_iter()
         .map(|region| {
             fewest_instructions(region).ok_or_else(|| {
                 miette!(
@@ -16,6 +25,32 @@ pub fn process(input: &str) -> miette::Result<String> {
         .product::<miette::Result<_>>()?;
 
     Ok(product.to_string())
+}
+
+pub(crate) fn parse(
+    input: &str,
+) -> miette::Result<Vec<&str>> {
+    all_consuming(terminated(
+        separated_list1((line_ending, line_ending), region),
+        multispace0,
+    ))
+    .parse(input)
+    .finish()
+    .map(|(_, parsed)| parsed)
+    .map_err(|error: Error<&str>| {
+        miette!(
+            "can't parse {:?}",
+            error.input.lines().next().unwrap_or_default()
+        )
+    })
+}
+
+fn region(input: &str) -> IResult<&str, &str> {
+    recognize(separated_list1(
+        line_ending,
+        is_a("#.@S"),
+    ))
+    .parse(input)
 }
 
 pub(crate) fn fewest_instructions(

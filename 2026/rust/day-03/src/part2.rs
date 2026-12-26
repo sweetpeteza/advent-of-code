@@ -1,3 +1,4 @@
+use crate::part1::parse;
 use itertools::Itertools;
 use std::collections::HashSet;
 
@@ -5,7 +6,7 @@ type Tree = (i32, i32);
 
 #[tracing::instrument(skip(input))]
 pub fn process(input: &str) -> miette::Result<String> {
-    let trees = parse(input);
+    let trees = trees(&parse(input)?);
 
     let squares = trees
         .iter()
@@ -16,12 +17,12 @@ pub fn process(input: &str) -> miette::Result<String> {
     Ok(squares.to_string())
 }
 
-fn parse(input: &str) -> HashSet<Tree> {
+fn trees(grid: &[&[u8]]) -> HashSet<Tree> {
     (0..)
-        .zip(input.lines())
+        .zip(grid)
         .flat_map(|(y, line)| {
-            (0..).zip(line.bytes()).filter_map(
-                move |(x, cell)| {
+            (0..).zip(*line).filter_map(
+                move |(x, &cell)| {
                     (cell == b'#').then_some((x, y))
                 },
             )

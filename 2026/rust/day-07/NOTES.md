@@ -3,6 +3,9 @@
 These are options we measured and didn't apply. Median times on a 14-core Mac, release
 build, real input. Each is the middle of three runs.
 
+The tables below were measured before the parsing moved to nom. The current version now
+takes 210 µs for part 1. Part 2 is unchanged.
+
 The alternatives have their own parsers with fewer checks, so part of each gain comes from that.
 
 ## Part 1

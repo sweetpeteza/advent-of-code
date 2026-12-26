@@ -2,6 +2,9 @@
 
 The solution still uses a `HashMap`. These are options we measured and didn't apply.
 
+The tables below were measured before the parsing moved to nom. The current version now
+takes 51 µs on the real input.
+
 Median times for part 1 on a 14-core Mac, release build. The input is 1,988 lines;
 the 1000x column is the same input repeated.
 

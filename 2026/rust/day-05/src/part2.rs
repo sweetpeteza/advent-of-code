@@ -40,7 +40,6 @@ fn press_within_display(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::part1::parse_button;
     use rstest::rstest;
 
     #[test]
@@ -66,10 +65,7 @@ mod tests {
     ) -> miette::Result<()> {
         assert_eq!(
             expected,
-            press_within_display(
-                parse_button(button)?,
-                value
-            )?
+            press_within_display(parse(button)?[0], value)?
         );
         Ok(())
     }

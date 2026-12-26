@@ -1,4 +1,18 @@
 use miette::{IntoDiagnostic, miette};
+use nom::{
+    Finish, IResult, Parser,
+    branch::alt,
+    bytes::complete::tag,
+    character::complete::{
+        self, char, digit1, multispace0, space1,
+    },
+    combinator::{all_consuming, value},
+    error::Error,
+    multi::separated_list1,
+    sequence::{
+        delimited, preceded, separated_pair, terminated,
+    },
+};
 use std::{collections::HashSet, iter::once};
 
 const PRESSES: usize = 3;
@@ -25,37 +39,39 @@ pub fn process(input: &str) -> miette::Result<String> {
 pub(crate) fn parse(
     input: &str,
 ) -> miette::Result<Vec<Button<'_>>> {
-    input.split_whitespace().map(parse_button).collect()
+    all_consuming(terminated(
+        separated_list1(space1, button),
+        multispace0,
+    ))
+    .parse(input)
+    .finish()
+    .map(|(_, parsed)| parsed)
+    .map_err(|error: Error<&str>| {
+        miette!(
+            "can't parse {:?}",
+            error.input.lines().next().unwrap_or_default()
+        )
+    })
 }
 
-pub(crate) fn parse_button(
-    token: &str,
-) -> miette::Result<Button<'_>> {
-    let label = token
-        .strip_prefix('[')
-        .and_then(|rest| rest.strip_suffix(']'))
-        .ok_or_else(|| miette!("not a button: {token}"))?;
-
-    if label == "oct" {
-        Ok(Button::Octal)
-    } else if label == "bksp" {
-        Ok(Button::Backspace)
-    } else if let Some((from, to)) = label.split_once("->")
-    {
-        Ok(Button::Replace(from, to))
-    } else if let Some(factor) = label.strip_prefix('*') {
-        factor
-            .parse()
-            .map(Button::Multiply)
-            .into_diagnostic()
-    } else if let Some(divisor) = label.strip_prefix('/') {
-        divisor
-            .parse()
-            .map(Button::Divide)
-            .into_diagnostic()
-    } else {
-        Ok(Button::Append(label))
-    }
+fn button(input: &str) -> IResult<&str, Button<'_>> {
+    delimited(
+        char('['),
+        alt((
+            value(Button::Octal, tag("oct")),
+            value(Button::Backspace, tag("bksp")),
+            preceded(char('*'), complete::u64)
+                .map(Button::Multiply),
+            preceded(char('/'), complete::u64)
+                .map(Button::Divide),
+            separated_pair(digit1, tag("->"), digit1).map(
+                |(from, to)| Button::Replace(from, to),
+            ),
+            digit1.map(Button::Append),
+        )),
+        char(']'),
+    )
+    .parse(input)
 }
 
 fn reachable(
@@ -151,7 +167,7 @@ mod tests {
     ) -> miette::Result<()> {
         assert_eq!(
             expected,
-            press(parse_button(button)?, value)?
+            press(parse(button)?[0], value)?
         );
         Ok(())
     }

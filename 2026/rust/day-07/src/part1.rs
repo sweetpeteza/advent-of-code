@@ -1,5 +1,16 @@
-use itertools::Itertools;
-use miette::{IntoDiagnostic, miette};
+use miette::miette;
+use nom::{
+    Finish, IResult, Parser,
+    branch::alt,
+    bytes::complete::tag,
+    character::complete::{
+        self, alpha1, char, line_ending, multispace0,
+    },
+    combinator::all_consuming,
+    error::Error,
+    multi::separated_list1,
+    sequence::{preceded, separated_pair, terminated},
+};
 use std::collections::HashMap;
 
 pub(crate) type Point = (i64, i64);
@@ -12,8 +23,7 @@ pub(crate) enum Description<'a> {
 
 #[tracing::instrument(skip(input))]
 pub fn process(input: &str) -> miette::Result<String> {
-    let instructions: Vec<_> =
-        input.lines().map(parse).try_collect()?;
+    let instructions = parse(input)?;
 
     let (x, y) =
         find("SHOVEL", &instructions).ok_or_else(|| {
@@ -24,35 +34,52 @@ pub fn process(input: &str) -> miette::Result<String> {
 }
 
 pub(crate) fn parse(
-    line: &str,
-) -> miette::Result<(&str, Description<'_>)> {
-    let words = line.split_whitespace().collect_vec();
-
-    match words[..] {
-        [name, "is", "at", point] => Ok((
-            name,
-            Description::At(parse_point(point)?),
-        )),
-        [name, "is", offset, "from", base] => Ok((
-            name,
-            Description::From(parse_point(offset)?, base),
-        )),
-        [name, "is", "between", a, "and", b] => {
-            Ok((name, Description::Between(a, b)))
-        }
-        _ => Err(miette!("unknown instruction `{line}`")),
-    }
+    input: &str,
+) -> miette::Result<Vec<(&str, Description<'_>)>> {
+    all_consuming(terminated(
+        separated_list1(
+            line_ending,
+            separated_pair(
+                alpha1,
+                tag(" is "),
+                description,
+            ),
+        ),
+        multispace0,
+    ))
+    .parse(input)
+    .finish()
+    .map(|(_, parsed)| parsed)
+    .map_err(|error: Error<&str>| {
+        miette!(
+            "can't parse {:?}",
+            error.input.lines().next().unwrap_or_default()
+        )
+    })
 }
 
-fn parse_point(text: &str) -> miette::Result<Point> {
-    let (x, y) = text
-        .split_once(',')
-        .ok_or_else(|| miette!("bad point `{text}`"))?;
-
-    Ok((
-        x.parse().into_diagnostic()?,
-        y.parse().into_diagnostic()?,
+fn description(
+    input: &str,
+) -> IResult<&str, Description<'_>> {
+    alt((
+        preceded(tag("at "), point).map(Description::At),
+        preceded(
+            tag("between "),
+            separated_pair(alpha1, tag(" and "), alpha1),
+        )
+        .map(|(a, b)| Description::Between(a, b)),
+        separated_pair(point, tag(" from "), alpha1).map(
+            |(offset, base)| {
+                Description::From(offset, base)
+            },
+        ),
     ))
+    .parse(input)
+}
+
+fn point(input: &str) -> IResult<&str, Point> {
+    separated_pair(complete::i64, char(','), complete::i64)
+        .parse(input)
 }
 
 fn find(

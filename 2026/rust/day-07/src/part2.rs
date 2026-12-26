@@ -10,13 +10,12 @@ struct Equation<'a> {
 
 #[tracing::instrument(skip(input))]
 pub fn process(input: &str) -> miette::Result<String> {
-    let equations: Vec<_> = input
-        .lines()
-        .map(parse)
-        .map_ok(|(name, description)| {
-            equation(name, &description)
+    let equations = parse(input)?
+        .iter()
+        .map(|(name, description)| {
+            equation(name, description)
         })
-        .try_collect()?;
+        .collect();
 
     let (x, y) = solve("X", equations)
         .ok_or_else(|| miette!("X can't be located"))?;

@@ -4,6 +4,9 @@ These are options we measured and didn't apply. Median times on a 14-core Mac, r
 build. The input is 141 x 141 with 1,688 trees. The larger map is the same one tiled
 2 x 2, which gives 4x the trees and 16x the pairs.
 
+The tables below were measured before the parsing moved to nom. The current version now
+takes 132 µs for part 1 on the real input. Part 2 is unchanged.
+
 ## Part 1
 
 | Version | Input | Tiled 2 x 2 |

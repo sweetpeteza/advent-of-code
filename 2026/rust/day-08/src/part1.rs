@@ -1,5 +1,15 @@
 use itertools::Itertools;
-use miette::{IntoDiagnostic, miette};
+use miette::miette;
+use nom::{
+    Finish, IResult, Parser,
+    bytes::complete::tag,
+    character::complete::{
+        self, alpha1, line_ending, multispace0,
+    },
+    combinator::all_consuming,
+    error::Error,
+    sequence::{delimited, preceded, terminated},
+};
 
 pub(crate) struct Challenge<'a> {
     pub(crate) seed: &'a str,
@@ -18,20 +28,41 @@ pub fn process(input: &str) -> miette::Result<String> {
 pub(crate) fn parse(
     input: &str,
 ) -> miette::Result<Challenge<'_>> {
-    let (seed, start, length) = input
-        .lines()
-        .filter_map(|line| line.split_once(": "))
-        .map(|(_, value)| value)
-        .collect_tuple()
-        .ok_or_else(|| {
-            miette!("expected three parameters")
-        })?;
+    all_consuming(terminated(challenge, multispace0))
+        .parse(input)
+        .finish()
+        .map(|(_, parsed)| parsed)
+        .map_err(|error: Error<&str>| {
+            miette!(
+                "can't parse {:?}",
+                error
+                    .input
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+            )
+        })
+}
 
-    Ok(Challenge {
-        seed,
-        start: start.parse().into_diagnostic()?,
-        length: length.parse().into_diagnostic()?,
-    })
+fn challenge(input: &str) -> IResult<&str, Challenge<'_>> {
+    (
+        delimited(tag("Seed: "), alpha1, line_ending),
+        delimited(
+            tag("Password start: "),
+            complete::usize,
+            line_ending,
+        ),
+        preceded(
+            tag("Password length: "),
+            complete::usize,
+        ),
+    )
+        .map(|(seed, start, length)| Challenge {
+            seed,
+            start,
+            length,
+        })
+        .parse(input)
 }
 
 fn password(challenge: &Challenge) -> Option<String> {

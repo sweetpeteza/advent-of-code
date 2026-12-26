@@ -3,6 +3,9 @@
 These are options we measured and didn't apply. Median times on a 14-core Mac, release
 build. The input is 1,002 letters; the 1000x column is the same input repeated.
 
+The tables below were measured before the parsing moved to nom. The current version now
+takes 20 µs for part 1 and 78 µs for part 2 on the real input.
+
 ## Part 1
 
 | Version | Input | 1000x input |

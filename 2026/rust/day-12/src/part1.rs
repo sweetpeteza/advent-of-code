@@ -1,5 +1,16 @@
-use itertools::Itertools;
 use miette::miette;
+use nom::{
+    Finish, IResult, Parser,
+    bytes::complete::{is_a, tag},
+    character::complete::{
+        alphanumeric1, line_ending, multispace0,
+        multispace1, satisfy,
+    },
+    combinator::{all_consuming, verify},
+    error::Error,
+    multi::separated_list1,
+    sequence::{delimited, preceded, terminated},
+};
 use std::{
     cmp::Reverse,
     collections::{BTreeMap, BinaryHeap},
@@ -138,11 +149,19 @@ fn neighbour(
 }
 
 fn parse(input: &str) -> miette::Result<Vec<Room<'_>>> {
-    let rooms: Vec<Room> = input
-        .split("Room \"")
-        .skip(1)
-        .map(parse_room)
-        .try_collect()?;
+    let rooms = all_consuming(terminated(
+        separated_list1(multispace1, room),
+        multispace0,
+    ))
+    .parse(input)
+    .finish()
+    .map(|(_, parsed)| parsed)
+    .map_err(|error: Error<&str>| {
+        miette!(
+            "can't parse {:?}",
+            error.input.lines().next().unwrap_or_default()
+        )
+    })?;
     let is_room = |name: &u8| {
         rooms.iter().any(|room| room.name == *name)
     };
@@ -158,38 +177,44 @@ fn parse(input: &str) -> miette::Result<Vec<Room<'_>>> {
     Ok(rooms)
 }
 
-fn parse_room(section: &str) -> miette::Result<Room<'_>> {
-    let mut lines =
-        section.lines().filter(|line| !line.is_empty());
-    let name = lines
-        .next()
-        .and_then(|line| line.bytes().next())
-        .ok_or_else(|| miette!("room has no name"))?;
-    let rows = lines.map(str::as_bytes).collect_vec();
-    let (recursive, mundane) =
-        rows.split_at(rows.len() / 2);
+fn room(input: &str) -> IResult<&str, Room<'_>> {
+    (
+        delimited(
+            tag("Room \""),
+            satisfy(|name| name.is_ascii_alphanumeric()),
+            tag("\":"),
+        ),
+        preceded(multispace1, square(alphanumeric1)),
+        preceded(multispace1, square(is_a(".#"))),
+    )
+        .map(|(name, recursive, mundane)| Room {
+            name: name as u8,
+            recursive,
+            mundane,
+        })
+        .parse(input)
+}
 
-    let is_square = |grid: &[&[u8]]| {
-        grid.iter().all(|row| row.len() == grid.len())
-    };
-    let is_mundane = mundane.iter().all(|row| {
-        row.iter().all(|cell| b".#".contains(cell))
-    });
-    if !is_square(recursive)
-        || !is_square(mundane)
-        || !is_mundane
-    {
-        return Err(miette!(
-            "room {} has a malformed diagram",
-            name as char
-        ));
-    }
-
-    Ok(Room {
-        name,
-        recursive: recursive.to_vec(),
-        mundane: mundane.to_vec(),
-    })
+fn square<'a>(
+    row: impl Parser<
+        &'a str,
+        Output = &'a str,
+        Error = Error<&'a str>,
+    >,
+) -> impl Parser<
+    &'a str,
+    Output = Grid<'a>,
+    Error = Error<&'a str>,
+> {
+    verify(
+        separated_list1(
+            line_ending,
+            row.map(str::as_bytes),
+        ),
+        |grid: &Grid| {
+            grid.iter().all(|row| row.len() == grid.len())
+        },
+    )
 }
 
 #[cfg(test)]

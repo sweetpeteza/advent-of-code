@@ -5,9 +5,8 @@ const FURTHEST_FIRST: &str = "rvbgyo";
 
 #[tracing::instrument(skip(input))]
 pub fn process(input: &str) -> miette::Result<String> {
-    let program: String = input
-        .trim()
-        .chars()
+    let program: String = part1::parse(input)?
+        .into_iter()
         .sorted_by_key(|&colour| {
             FURTHEST_FIRST.find(colour)
         })

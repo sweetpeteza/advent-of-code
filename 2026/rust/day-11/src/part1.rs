@@ -1,4 +1,14 @@
-use miette::{IntoDiagnostic, miette};
+use miette::miette;
+use nom::{
+    Finish, IResult, Parser,
+    branch::alt,
+    bytes::complete::tag,
+    character::complete::{self, line_ending, multispace0},
+    combinator::{all_consuming, opt},
+    error::Error,
+    multi::separated_list1,
+    sequence::{preceded, terminated},
+};
 
 pub(crate) const ITEM: i64 = 2026;
 
@@ -31,58 +41,55 @@ pub(crate) struct Instruction {
 pub(crate) fn parse(
     input: &str,
 ) -> miette::Result<Vec<Instruction>> {
-    input.lines().map(parse_instruction).collect()
-}
-
-fn parse_instruction(
-    line: &str,
-) -> miette::Result<Instruction> {
-    let (operation, condition) =
-        line.split_once(" if ").map_or(
-            (line, None),
-            |(operation, condition)| {
-                (operation, Some(condition))
-            },
-        );
-
-    Ok(Instruction {
-        operation: parse_operation(operation)?,
-        condition: condition.map_or(
-            Ok(Condition::Always),
-            parse_condition,
-        )?,
+    all_consuming(terminated(
+        separated_list1(line_ending, instruction),
+        multispace0,
+    ))
+    .parse(input)
+    .finish()
+    .map(|(_, parsed)| parsed)
+    .map_err(|error: Error<&str>| {
+        miette!(
+            "can't parse {:?}",
+            error.input.lines().next().unwrap_or_default()
+        )
     })
 }
 
-fn parse_operation(
-    text: &str,
-) -> miette::Result<Operation> {
-    if let Some(x) = text.strip_prefix("acc = acc + ") {
-        return Ok(Operation::Add(parse_number(x)?));
-    }
-
-    text.strip_prefix("acc = ")
-        .and_then(|rest| rest.strip_suffix(" - acc"))
-        .ok_or_else(|| miette!("unknown operation: {text}"))
-        .and_then(parse_number)
-        .map(Operation::SubtractFrom)
+fn instruction(input: &str) -> IResult<&str, Instruction> {
+    (operation, opt(condition))
+        .map(|(operation, condition)| Instruction {
+            operation,
+            condition: condition
+                .unwrap_or(Condition::Always),
+        })
+        .parse(input)
 }
 
-fn parse_condition(
-    text: &str,
-) -> miette::Result<Condition> {
-    if let Some(y) = text.strip_prefix("acc < ") {
-        return Ok(Condition::LessThan(parse_number(y)?));
-    }
-
-    text.strip_prefix("acc > ")
-        .ok_or_else(|| miette!("unknown condition: {text}"))
-        .and_then(parse_number)
-        .map(Condition::GreaterThan)
+fn operation(input: &str) -> IResult<&str, Operation> {
+    preceded(
+        tag("acc = "),
+        alt((
+            preceded(tag("acc + "), complete::i64)
+                .map(Operation::Add),
+            terminated(complete::i64, tag(" - acc"))
+                .map(Operation::SubtractFrom),
+        )),
+    )
+    .parse(input)
 }
 
-fn parse_number(text: &str) -> miette::Result<i64> {
-    text.parse().into_diagnostic()
+fn condition(input: &str) -> IResult<&str, Condition> {
+    preceded(
+        tag(" if acc "),
+        alt((
+            preceded(tag("< "), complete::i64)
+                .map(Condition::LessThan),
+            preceded(tag("> "), complete::i64)
+                .map(Condition::GreaterThan),
+        )),
+    )
+    .parse(input)
 }
 
 pub(crate) fn locate(
