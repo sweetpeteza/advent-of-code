@@ -1,7 +1,3 @@
-"""timings.py bench-binary out.json: run the benchmarks three times, one after another.
-
-Writes {variant: middle median in microseconds} and prints how far the runs were apart.
-"""
 import json, os, re, subprocess, sys
 
 UNITS = {'ns': 1e-3, 'µs': 1, 'ms': 1e3, 's': 1e6}

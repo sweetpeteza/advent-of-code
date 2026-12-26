@@ -90,9 +90,10 @@ Eight days took under 15 minutes in 2026, against about 22 minutes of work for f
 ## Explainer pages
 
 - Build pages with `tools/kit.py`: `page`, `section`, `answers`, `hbars`, `columns`, `svg`, `timings`.
-- Publish to `~/artifacts/advent-of-code/` as `aoc-YYYY-day-N.html`, one page per day. Build
-  `index.html` with `tools/index.py` as days are finished. Its `days.json` holds answers, so keep it out
-  of this public repo. Give the 2026 pages a look for style.
+- Publish to `~/artifacts/advent-of-code/` as `aoc-YYYY-day-N.html`, one page per day. Give the 2026 pages a look for style.
+- Build `index.html` with `python3 tools/index.py days.json index.html` as days are finished.
+  `days.json` holds answers, so keep it out of this public repo. Its format is
+  `{"year": 2027, "days": [{"day", "name", "summary", "part1", "part2", "href"}]}`.
 - Order: answers, what the puzzle asks, how each part works, what could be faster. Part 1 is blue
   and part 2 is orange. Draw from the real input, and assert that the drawing gives the answer.
 - System Python is 3.9. Don't nest the same quotes or use backslashes inside f-string braces.

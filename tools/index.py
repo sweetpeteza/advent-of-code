@@ -1,9 +1,3 @@
-"""index.py days.json out.html: build the page that links to every day.
-
-days.json: {"year": 2027, "days": [{"day": 1, "name": "...", "summary": "...",
-"part1": "...", "part2": "...", "href": "aoc-2027-day-1.html"}]}
-Keep it outside this public repo, because it holds the answers.
-"""
 import json, sys
 from kit import CSS, esc
 
