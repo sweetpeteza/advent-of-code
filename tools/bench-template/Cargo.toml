@@ -1,0 +1,12 @@
+[package]
+name = "bench-NN"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+divan = "0.1"
+itertools = "0.14"
+rayon = "1.10"
+day-NN = { path = "YEAR_DIR/day-NN" }
+
+[workspace]
