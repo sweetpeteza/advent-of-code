@@ -1,10 +1,10 @@
 use itertools::Itertools;
 use miette::{IntoDiagnostic, miette};
 
-struct Challenge<'a> {
-    seed: &'a str,
-    start: usize,
-    length: usize,
+pub(crate) struct Challenge<'a> {
+    pub(crate) seed: &'a str,
+    pub(crate) start: usize,
+    pub(crate) length: usize,
 }
 
 #[tracing::instrument(skip(input))]
@@ -15,7 +15,9 @@ pub fn process(input: &str) -> miette::Result<String> {
         .ok_or_else(|| miette!("password is out of reach"))
 }
 
-fn parse(input: &str) -> miette::Result<Challenge<'_>> {
+pub(crate) fn parse(
+    input: &str,
+) -> miette::Result<Challenge<'_>> {
     let (seed, start, length) = input
         .lines()
         .filter_map(|line| line.split_once(": "))
@@ -40,7 +42,7 @@ fn password(challenge: &Challenge) -> Option<String> {
     letters.get(first..end).map(String::from_iter)
 }
 
-fn extend_to(
+pub(crate) fn extend_to(
     seed: &str,
     length: usize,
 ) -> Option<Vec<char>> {
