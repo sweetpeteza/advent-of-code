@@ -41,11 +41,14 @@ pub(crate) fn fewest_instructions(
     cheapest_assignment(&distances)
 }
 
-fn positions(cells: &[u8], wanted: u8) -> Vec<usize> {
+pub(crate) fn positions(
+    cells: &[u8],
+    wanted: u8,
+) -> Vec<usize> {
     cells.iter().positions(|&cell| cell == wanted).collect()
 }
 
-fn distances_from(
+pub(crate) fn distances_from(
     cells: &[u8],
     row_stride: usize,
     start: usize,
@@ -63,11 +66,9 @@ fn distances_from(
             position + row_stride,
         ];
         for next in neighbours {
-            let is_open = matches!(
-                cells.get(next),
-                Some(b'.' | b'@' | b'S')
-            );
-            if is_open && distances[next].is_none() {
+            if is_open(cells, next)
+                && distances[next].is_none()
+            {
                 distances[next] = Some(distance + 1);
                 queue.push_back((next, distance + 1));
             }
@@ -75,6 +76,16 @@ fn distances_from(
     }
 
     distances
+}
+
+pub(crate) fn is_open(
+    cells: &[u8],
+    position: usize,
+) -> bool {
+    matches!(
+        cells.get(position),
+        Some(b'.' | b'@' | b'S')
+    )
 }
 
 fn cheapest_assignment(
@@ -113,11 +124,11 @@ fn cheapest_assignment(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use rstest::rstest;
 
-    const FIRST: &str = "\
+    pub(crate) const FIRST: &str = "\
 ###################
 #@#...#@....#@....#
 #.#.#.#.###.#.#####
@@ -126,7 +137,7 @@ mod tests {
 #....S#...#S#...#S#
 ###################";
 
-    const SECOND: &str = "\
+    pub(crate) const SECOND: &str = "\
 #########################
 #@..#.#@....#@..#.#@....#
 #.###.#.#####.#.#.#####.#
@@ -135,7 +146,7 @@ mod tests {
 #....S#....S#....S#....S#
 #########################";
 
-    const THIRD: &str = "\
+    pub(crate) const THIRD: &str = "\
 #########################
 #@..#...#@....#.#@......#
 #.#.#.#.#.#####.#.#.#####
