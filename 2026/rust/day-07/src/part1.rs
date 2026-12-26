@@ -2,9 +2,9 @@ use itertools::Itertools;
 use miette::{IntoDiagnostic, miette};
 use std::collections::HashMap;
 
-type Point = (i64, i64);
+pub(crate) type Point = (i64, i64);
 
-enum Description<'a> {
+pub(crate) enum Description<'a> {
     At(Point),
     From(Point, &'a str),
     Between(&'a str, &'a str),
@@ -23,7 +23,7 @@ pub fn process(input: &str) -> miette::Result<String> {
     Ok(format!("{x},{y}"))
 }
 
-fn parse(
+pub(crate) fn parse(
     line: &str,
 ) -> miette::Result<(&str, Description<'_>)> {
     let words = line.split_whitespace().collect_vec();
