@@ -4,8 +4,8 @@ use std::collections::{
     HashMap, HashSet, VecDeque, hash_map::Entry,
 };
 
-type Light = u32;
-type Wires = HashMap<Light, HashSet<Light>>;
+pub(crate) type Light = u32;
+pub(crate) type Wires = HashMap<Light, HashSet<Light>>;
 
 #[tracing::instrument(skip(input))]
 pub fn process(input: &str) -> miette::Result<String> {
@@ -14,7 +14,7 @@ pub fn process(input: &str) -> miette::Result<String> {
     Ok(middle_light(&wires)?.to_string())
 }
 
-fn parse(input: &str) -> miette::Result<Wires> {
+pub(crate) fn parse(input: &str) -> miette::Result<Wires> {
     let connections: Vec<(Light, Light)> = input
         .lines()
         .map(parse_line)
@@ -45,10 +45,8 @@ fn parse_line(
 }
 
 fn middle_light(wires: &Wires) -> miette::Result<Light> {
-    let distances_from_corners = wires
-        .iter()
-        .filter(|(_, neighbours)| neighbours.len() == 2)
-        .map(|(&corner, _)| distances_from(wires, corner))
+    let distances_from_corners = corners(wires)
+        .map(|corner| distances_from(wires, corner))
         .collect_vec();
 
     wires
@@ -64,10 +62,19 @@ fn middle_light(wires: &Wires) -> miette::Result<Light> {
         .map_err(|_| miette!("no single middle light"))
 }
 
-fn distances_from(
+pub(crate) fn corners(
+    wires: &Wires,
+) -> impl Iterator<Item = Light> {
+    wires
+        .iter()
+        .filter(|(_, neighbours)| neighbours.len() == 2)
+        .map(|(&corner, _)| corner)
+}
+
+pub(crate) fn distances_from(
     wires: &Wires,
     start: Light,
-) -> HashMap<Light, usize> {
+) -> HashMap<Light, i32> {
     let mut distances = HashMap::from([(start, 0)]);
     let mut queue = VecDeque::from([(start, 0)]);
 
