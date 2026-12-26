@@ -4,7 +4,7 @@ use std::{collections::HashSet, iter::once};
 const PRESSES: usize = 3;
 
 #[derive(Clone, Copy)]
-enum Button<'a> {
+pub(crate) enum Button<'a> {
     Append(&'a str),
     Multiply(u64),
     Divide(u64),
@@ -22,11 +22,15 @@ pub fn process(input: &str) -> miette::Result<String> {
     Ok(sum.to_string())
 }
 
-fn parse(input: &str) -> miette::Result<Vec<Button<'_>>> {
+pub(crate) fn parse(
+    input: &str,
+) -> miette::Result<Vec<Button<'_>>> {
     input.split_whitespace().map(parse_button).collect()
 }
 
-fn parse_button(token: &str) -> miette::Result<Button<'_>> {
+pub(crate) fn parse_button(
+    token: &str,
+) -> miette::Result<Button<'_>> {
     let label = token
         .strip_prefix('[')
         .and_then(|rest| rest.strip_suffix(']'))
@@ -77,7 +81,7 @@ fn reachable(
     )
 }
 
-fn press(
+pub(crate) fn press(
     button: Button,
     value: u64,
 ) -> miette::Result<u64> {
